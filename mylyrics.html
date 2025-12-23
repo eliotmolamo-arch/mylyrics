@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#FDFBF7">
+    <title>MyLyrics</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'bounce-dance': 'bounce-dance 0.6s infinite ease-in-out',
+                        'ghost-float': 'ghost-float 3s infinite ease-in-out',
+                        'robot-bop': 'robot-bop 0.4s infinite steps(2)',
+                        'cat-vibe': 'cat-vibe 1s infinite ease-in-out',
+                        'heartbeat-glow': 'heartbeat-glow 3s infinite ease-in-out',
+                        'fade-in-up': 'fade-in-up 1s ease-out forwards',
+                    },
+                    keyframes: {
+                        'bounce-dance': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px) scaleY(1.05)' } },
+                        'ghost-float': { '0%, 100%': { transform: 'translateY(0) rotate(-5deg)' }, '50%': { transform: 'translateY(-15px) rotate(5deg)' } },
+                        'robot-bop': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(2px)' } },
+                        'cat-vibe': { '0%, 100%': { transform: 'rotate(-3deg) scale(1)' }, '50%': { transform: 'rotate(3deg) scale(1.02)' } },
+                        'heartbeat-glow': {
+                            '0%, 100%': { transform: 'scale(1)', filter: 'drop-shadow(0 0 10px rgba(217, 119, 6, 0.2))' },
+                            '50%': { transform: 'scale(1.05)', filter: 'drop-shadow(0 0 25px rgba(217, 119, 6, 0.6))' }
+                        },
+                        'fade-in-up': {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        // --- ICONS ---
+        const Icon = ({ children, size = 24, className = "", ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>{children}</svg>
+        );
+        const PenLine = (p) => <Icon {...p}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></Icon>;
+        const Music = (p) => <Icon {...p}><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></Icon>;
+        const ChevronLeft = (p) => <Icon {...p}><polyline points="15 18 9 12 15 6"/></Icon>;
+        const Save = (p) => <Icon {...p}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></Icon>;
+        const Trash2 = (p) => <Icon {...p}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></Icon>;
+        const Plus = (p) => <Icon {...p}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></Icon>;
+        const Search = (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></Icon>;
+        const Play = (p) => <Icon {...p}><polygon points="5 3 19 12 5 21 5 3"/></Icon>;
+        const Pause = (p) => <Icon {...p}><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></Icon>;
+        const Mic = (p) => <Icon {...p}><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></Icon>;
+        const X = (p) => <Icon {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></Icon>;
+        const Library = (p) => <Icon {...p}><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></Icon>;
+        const Settings = (p) => <Icon {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></Icon>;
+        const Heart = (p) => <Icon {...p}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></Icon>;
+        const AlignLeft = (p) => <Icon {...p}><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></Icon>;
+        const AlignCenter = (p) => <Icon {...p}><line x1="18" y1="10" x2="6" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="18" y1="18" x2="6" y2="18"/></Icon>;
+        const Download = (p) => <Icon {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></Icon>;
+        const Activity = (p) => <Icon {...p}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></Icon>;
+
+        // --- UTILS & CONSTANTS ---
+        const DB_NAME = 'MyLyricsDB_v5'; 
+        const AUDIO_STORE = 'audio_files';
+        const NOTES_KEY = 'my_lyrics_notes_v5';
+        const PREFS_KEY = 'my_lyrics_prefs_v5';
+
+        const THEMES = {
+            classic: { label: 'Classic Paper', colors: { bg: '#FDFBF7', card: '#FFFFFF', text: '#292524', muted: '#78716c', accent: '#d97706', accentText: '#FFFFFF', border: '#E7E5E4', glow: 'rgba(217, 119, 6, 0.4)' }},
+            midnight: { label: 'Midnight Jazz', colors: { bg: '#09090b', card: '#18181b', text: '#fafafa', muted: '#a1a1aa', accent: '#8b5cf6', accentText: '#FFFFFF', border: '#27272a', glow: 'rgba(139, 92, 246, 0.5)' }},
+            sakura: { label: 'Sakura Petal', colors: { bg: '#fff1f2', card: '#ffffff', text: '#881337', muted: '#fb7185', accent: '#be123c', accentText: '#FFFFFF', border: '#fecdd3', glow: 'rgba(190, 18, 60, 0.4)' }},
+            ocean: { label: 'Deep Ocean', colors: { bg: '#ecfeff', card: '#ffffff', text: '#164e63', muted: '#0891b2', accent: '#06b6d4', accentText: '#FFFFFF', border: '#cffafe', glow: 'rgba(6, 182, 212, 0.4)' }},
+            cyberpunk: { label: 'Cyber City', colors: { bg: '#050505', card: '#111111', text: '#00ff9d', muted: '#008f5d', accent: '#f700ff', accentText: '#FFFFFF', border: '#333333', glow: 'rgba(247, 0, 255, 0.8)' }},
+            coffee: { label: 'Coffee Shop', colors: { bg: '#F5E6D3', card: '#FFF8F0', text: '#4A3B32', muted: '#8C7B70', accent: '#6F4E37', accentText: '#FFFFFF', border: '#DECBC0', glow: 'rgba(111, 78, 55, 0.4)' }},
+            forest: { label: 'Deep Forest', colors: { bg: '#0f1f14', card: '#1a2e22', text: '#e2e8f0', muted: '#64748b', accent: '#22c55e', accentText: '#000000', border: '#2d4a37', glow: 'rgba(34, 197, 94, 0.4)' }},
+        };
+
+        const MASCOTS = {
+            ball: { label: 'Bouncing Ball' },
+            ghost: { label: 'Vibing Ghost' },
+            robot: { label: 'Techno Bot' },
+            cat: { label: 'Chill Cat' }
+        };
+
+        const audioDB = {
+            open: () => new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(AUDIO_STORE)) db.createObjectStore(AUDIO_STORE);
+                };
+                request.onsuccess = (e) => resolve(e.target.result);
+                request.onerror = (e) => reject(e.target.error);
+            }),
+            save: async (id, blob) => {
+                const db = await audioDB.open();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction([AUDIO_STORE], 'readwrite');
+                    tx.objectStore(AUDIO_STORE).put(blob, id).onsuccess = () => resolve(id);
+                    tx.onerror = reject;
+                });
+            },
+            get: async (id) => {
+                const db = await audioDB.open();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction([AUDIO_STORE], 'readonly');
+                    tx.objectStore(AUDIO_STORE).get(id).onsuccess = (e) => resolve(e.target.result);
+                    tx.onerror = reject;
+                });
+            },
+            delete: async (id) => {
+                const db = await audioDB.open();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction([AUDIO_STORE], 'readwrite');
+                    tx.objectStore(AUDIO_STORE).delete(id).onsuccess = resolve;
+                    tx.onerror = reject;
+                });
+            }
+        };
+
+        // --- HOOKS ---
+        const useMetronome = () => {
+            const [isPlaying, setIsPlaying] = useState(false);
+            const [bpm, setBpm] = useState(100);
+            const timerRef = useRef(null);
+            const audioCtxRef = useRef(null);
+
+            const playClick = () => {
+                if (!audioCtxRef.current) audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+                const ctx = audioCtxRef.current;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = 1000;
+                gain.gain.value = 0.1;
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.05);
+            };
+
+            useEffect(() => {
+                if (isPlaying) {
+                    const interval = (60 / bpm) * 1000;
+                    timerRef.current = setInterval(playClick, interval);
+                } else {
+                    clearInterval(timerRef.current);
+                }
+                return () => clearInterval(timerRef.current);
+            }, [isPlaying, bpm]);
+
+            return { isPlaying, setIsPlaying, bpm, setBpm };
+        };
+
+        // --- COMPONENTS ---
+
+        const MascotCharacter = ({ type, isPlaying }) => {
+            if (!isPlaying) return null;
+
+            const Wrapper = ({ children, anim }) => (
+                <div className="fixed bottom-6 right-6 z-50 pointer-events-none animate-in fade-in zoom-in duration-300">
+                     <div className={`relative w-20 h-20 ${anim}`}>
+                        {children}
+                        {/* Music Notes Particles for all */}
+                        <div className="absolute -top-4 -right-2 text-[var(--accent)] animate-float-note-1 text-xl">♪</div>
+                        <div className="absolute -top-2 -left-2 text-[var(--accent)] animate-float-note-2 text-xl">♫</div>
+                    </div>
+                </div>
+            );
+
+            if (type === 'ghost') {
+                return (
+                    <Wrapper anim="animate-ghost-float">
+                        <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg text-[var(--card)] fill-[var(--card)] stroke-[var(--accent)] stroke-[3px]">
+                            <path d="M 50 10 C 30 10 15 30 15 50 C 15 70 15 80 15 90 C 15 95 20 90 25 95 C 30 100 35 90 40 95 C 45 100 50 90 55 95 C 60 100 65 90 70 95 C 75 100 80 95 85 90 C 85 80 85 70 85 50 C 85 30 70 10 50 10" />
+                            <circle cx="35" cy="40" r="3" className="fill-[var(--accent)]" />
+                            <circle cx="65" cy="40" r="3" className="fill-[var(--accent)]" />
+                            <path d="M 45 55 Q 50 60 55 55" fill="none" className="stroke-[var(--accent)] stroke-2" />
+                        </svg>
+                        <div className="absolute top-10 left-2 w-2 h-1 bg-pink-400/50 rounded-full blur-[1px]"></div>
+                        <div className="absolute top-10 right-2 w-2 h-1 bg-pink-400/50 rounded-full blur-[1px]"></div>
+                    </Wrapper>
+                );
+            }
+
+            if (type === 'robot') {
+                return (
+                    <Wrapper anim="animate-robot-bop">
+                        <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+                            <rect x="20" y="20" width="60" height="50" rx="10" className="fill-[var(--card)] stroke-[var(--accent)] stroke-[3px]" />
+                            <line x1="50" y1="20" x2="50" y2="5" className="stroke-[var(--accent)] stroke-[3px]" />
+                            <circle cx="50" cy="5" r="4" className="fill-[var(--accent)] animate-pulse" />
+                            <rect x="30" y="35" width="10" height="10" className="fill-[var(--text-main)]" />
+                            <rect x="60" y="35" width="10" height="10" className="fill-[var(--text-main)]" />
+                            <rect x="35" y="55" width="30" height="5" className="fill-[var(--accent)]/50" />
+                            <rect x="15" y="40" width="5" height="20" className="fill-[var(--accent)]" />
+                            <rect x="80" y="40" width="5" height="20" className="fill-[var(--accent)]" />
+                        </svg>
+                    </Wrapper>
+                );
+            }
+
+            if (type === 'cat') {
+                return (
+                    <Wrapper anim="animate-cat-vibe">
+                        <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+                            <path d="M 20 80 L 20 40 L 30 20 L 50 30 L 70 20 L 80 40 L 80 80 Z" className="fill-[var(--card)] stroke-[var(--accent)] stroke-[3px]" />
+                            <polygon points="30,45 40,55 30,50" className="fill-[var(--text-main)]" /> 
+                            <polygon points="70,45 60,55 70,50" className="fill-[var(--text-main)]" />
+                            <path d="M 45 65 Q 50 70 55 65" fill="none" className="stroke-[var(--text-main)] stroke-2" />
+                            <line x1="15" y1="50" x2="30" y2="55" className="stroke-[var(--muted)] stroke-1" />
+                            <line x1="15" y1="60" x2="30" y2="60" className="stroke-[var(--muted)] stroke-1" />
+                            <line x1="85" y1="50" x2="70" y2="55" className="stroke-[var(--muted)] stroke-1" />
+                            <line x1="85" y1="60" x2="70" y2="60" className="stroke-[var(--muted)] stroke-1" />
+                        </svg>
+                    </Wrapper>
+                );
+            }
+
+            // Default Ball
+            return (
+                <div className="fixed bottom-6 right-6 z-50 pointer-events-none animate-in fade-in zoom-in duration-300">
+                    <div className="relative w-16 h-16">
+                        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-10 h-2 bg-black/10 rounded-[100%] animate-shadow-pulse"></div>
+                        <div className="w-16 h-16 bg-[var(--accent)] rounded-full shadow-lg relative animate-bounce-dance flex items-center justify-center border-2 border-[var(--bg-card)]">
+                            <div className="flex gap-3 mt-1">
+                                <div className="w-2.5 h-3 bg-white rounded-full animate-blink"></div>
+                                <div className="w-2.5 h-3 bg-white rounded-full animate-blink" style={{ animationDelay: '0.1s' }}></div>
+                            </div>
+                            <div className="absolute top-9 left-2 w-2 h-1 bg-black/10 rounded-full"></div>
+                            <div className="absolute top-9 right-2 w-2 h-1 bg-black/10 rounded-full"></div>
+                        </div>
+                        <div className="absolute -top-4 -right-2 text-[var(--accent)] animate-float-note-1">♪</div>
+                        <div className="absolute -top-2 -left-2 text-[var(--accent)] animate-float-note-2">♫</div>
+                    </div>
+                </div>
+            );
+        };
+
+        const VisualizerBars = ({ isPlaying }) => (
+            <div className="flex items-end gap-1 h-6">
+                {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className={`w-1 bg-[var(--accent)] rounded-full transition-all duration-300 ${isPlaying ? 'animate-visualizer' : 'h-1 opacity-30'}`} style={{ animationDelay: `${i * 0.1}s` }} />
+                ))}
+            </div>
+        );
+
+        const FuturisticPlayer = ({ audioSrc, title, onPlayStateChange }) => {
+            const audioRef = useRef(null);
+            const [isPlaying, setIsPlaying] = useState(false);
+            const [progress, setProgress] = useState(0);
+            const [duration, setDuration] = useState(0);
+
+            useEffect(() => {
+                const audio = audioRef.current;
+                if (!audio) return;
+                const update = () => setProgress(audio.currentTime);
+                const setDur = () => setDuration(audio.duration);
+                const onEnd = () => { setIsPlaying(false); onPlayStateChange(false); };
+                audio.addEventListener('timeupdate', update);
+                audio.addEventListener('loadedmetadata', setDur);
+                audio.addEventListener('ended', onEnd);
+                return () => { audio.removeEventListener('timeupdate', update); audio.removeEventListener('loadedmetadata', setDur); audio.removeEventListener('ended', onEnd); };
+            }, [audioSrc]);
+
+            const togglePlay = () => {
+                if (audioRef.current.paused) { audioRef.current.play(); setIsPlaying(true); onPlayStateChange(true); }
+                else { audioRef.current.pause(); setIsPlaying(false); onPlayStateChange(false); }
+            };
+
+            const handleSeek = (e) => {
+                const newTime = (e.target.value / 100) * duration;
+                audioRef.current.currentTime = newTime;
+                setProgress(newTime);
+            };
+
+            if (!audioSrc) return null;
+
+            return (
+                <div className={`relative w-full overflow-hidden transition-all duration-500 transform ${isPlaying ? 'scale-[1.02]' : 'scale-100'}`}>
+                    <div className={`absolute inset-0 bg-[var(--bg-card)]/60 backdrop-blur-xl border border-[var(--border-color)] rounded-3xl transition-all duration-500 ${isPlaying ? 'shadow-[0_0_20px_var(--glow)] border-[var(--accent)]/30' : 'shadow-sm'}`}></div>
+                    <div className="relative p-5 flex flex-col gap-4">
+                        <audio ref={audioRef} src={audioSrc} />
+                        <div className="flex items-center gap-4">
+                            <button onClick={togglePlay} className={`w-14 h-14 flex items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-text)] transition-all shadow-lg active:scale-95 ${isPlaying ? 'shadow-[0_0_15px_var(--accent)] ring-2 ring-[var(--bg-card)]' : ''}`}>
+                                {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" className="ml-1" />}
+                            </button>
+                            <div className="flex-1 overflow-hidden">
+                                <div className="flex justify-between items-center mb-1">
+                                    <h3 className="font-bold text-[var(--text-main)] truncate text-sm">{title || 'Audio Note'}</h3>
+                                    <VisualizerBars isPlaying={isPlaying} />
+                                </div>
+                            </div>
+                        </div>
+                        <div className="group relative h-2 w-full">
+                            <div className="absolute top-0 left-0 w-full h-full bg-[var(--text-muted)]/10 rounded-full"></div>
+                            <div className="absolute top-0 left-0 h-full bg-[var(--accent)] rounded-full transition-all duration-100 ease-linear shadow-[0_0_10px_var(--accent)]" style={{ width: `${duration ? (progress / duration) * 100 : 0}%` }}></div>
+                            <input type="range" min="0" max="100" value={duration ? (progress / duration) * 100 : 0} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SplashScreen = ({ onComplete }) => {
+            const [stage, setStage] = useState('start'); // start, fading
+
+            const playSoundAndEnter = () => {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    
+                    // Gentle chord Arpeggio
+                    const now = ctx.currentTime;
+                    
+                    // Oscillator 1 (Root)
+                    const o1 = ctx.createOscillator();
+                    const g1 = ctx.createGain();
+                    o1.type = 'sine';
+                    o1.frequency.setValueAtTime(261.63, now); // C4
+                    o1.connect(g1);
+                    g1.connect(ctx.destination);
+                    g1.gain.setValueAtTime(0, now);
+                    g1.gain.linearRampToValueAtTime(0.2, now + 0.1);
+                    g1.gain.exponentialRampToValueAtTime(0.001, now + 3);
+                    o1.start(now);
+                    o1.stop(now + 3);
+
+                     // Oscillator 2 (Third)
+                    const o2 = ctx.createOscillator();
+                    const g2 = ctx.createGain();
+                    o2.type = 'sine';
+                    o2.frequency.setValueAtTime(329.63, now + 0.1); // E4
+                    o2.connect(g2);
+                    g2.connect(ctx.destination);
+                    g2.gain.setValueAtTime(0, now + 0.1);
+                    g2.gain.linearRampToValueAtTime(0.15, now + 0.3);
+                    g2.gain.exponentialRampToValueAtTime(0.001, now + 3);
+                    o2.start(now + 0.1);
+                    o2.stop(now + 3);
+
+                     // Oscillator 3 (Fifth)
+                    const o3 = ctx.createOscillator();
+                    const g3 = ctx.createGain();
+                    o3.type = 'triangle'; // triangle for a bit of shimmer
+                    o3.frequency.setValueAtTime(392.00, now + 0.2); // G4
+                    o3.connect(g3);
+                    g3.connect(ctx.destination);
+                    g3.gain.setValueAtTime(0, now + 0.2);
+                    g3.gain.linearRampToValueAtTime(0.1, now + 0.5);
+                    g3.gain.exponentialRampToValueAtTime(0.001, now + 3);
+                    o3.start(now + 0.2);
+                    o3.stop(now + 3);
+
+                } catch (e) {
+                    console.log("Audio play failed, proceeding visually.");
+                }
+
+                setStage('fading');
+                setTimeout(onComplete, 1200); // Wait for fade out
+            };
+
+            return (
+                <div 
+                    onClick={stage === 'start' ? playSoundAndEnter : undefined}
+                    className={`fixed inset-0 z-50 bg-[#FDFBF7] flex flex-col items-center justify-center transition-all duration-1000 cursor-pointer overflow-hidden
+                    ${stage === 'fading' ? 'opacity-0 scale-105 filter blur-xl' : 'opacity-100'}`}
+                >
+                    <div className="relative z-10 flex flex-col items-center animate-fade-in-up">
+                        <div className="text-8xl mb-8 animate-heartbeat-glow transform origin-center select-none">
+                            🫂
+                        </div>
+                        
+                        <h1 className="font-serif text-5xl font-bold text-stone-800 tracking-tight mb-2 drop-shadow-sm">
+                            MyLyrics
+                        </h1>
+                        
+                        <div className="flex flex-col items-center gap-2 mt-6 opacity-80">
+                            <p className="text-stone-500 text-[10px] font-bold tracking-[0.3em] uppercase">
+                                Designed by
+                            </p>
+                            <p className="font-serif italic text-stone-700 text-lg">
+                                Ernest Molamo
+                            </p>
+                        </div>
+
+                        <div className="mt-12 text-stone-400 text-xs font-bold animate-pulse">
+                            Tap to Open
+                        </div>
+                    </div>
+
+                    {/* Background decoration */}
+                    <div className="absolute top-[-20%] left-[-20%] w-[50%] h-[50%] bg-orange-100 rounded-full blur-[100px] opacity-40"></div>
+                    <div className="absolute bottom-[-20%] right-[-20%] w-[50%] h-[50%] bg-amber-100 rounded-full blur-[100px] opacity-40"></div>
+                </div>
+            );
+        };
+
+        const SettingsModal = ({ isOpen, onClose, currentTheme, setTheme, currentFont, setFont, mascot, setMascot }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-black/50 backdrop-blur-md" onClick={onClose} />
+                    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] w-full max-w-sm rounded-3xl p-6 shadow-2xl relative animate-in zoom-in-95 duration-200 overflow-y-auto max-h-[80vh]">
+                        <button onClick={onClose} className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-main)]"><X size={20} /></button>
+                        <h2 className="text-xl font-bold text-[var(--text-main)] mb-6 flex items-center gap-2"><Settings size={20} /> Studio Settings</h2>
+
+                        <div className="space-y-6">
+                            {/* Theme */}
+                            <div>
+                                <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-3 block">Theme</label>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {Object.entries(THEMES).map(([key, theme]) => (
+                                        <button key={key} onClick={() => setTheme(key)} className={`flex items-center gap-3 p-3 rounded-xl border transition-all ${currentTheme === key ? 'border-[var(--accent)] bg-[var(--bg-main)]' : 'border-transparent hover:bg-[var(--bg-main)]'}`}>
+                                            <div className="w-6 h-6 rounded-full border shadow-sm" style={{ backgroundColor: theme.colors.bg }}></div>
+                                            <span className={`text-sm font-medium ${currentTheme === key ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>{theme.label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            {/* Mascot */}
+                            <div>
+                                <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-3 block">Studio Mascot</label>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {Object.entries(MASCOTS).map(([key, m]) => (
+                                        <button key={key} onClick={() => setMascot(key)} className={`p-3 rounded-xl border text-sm font-medium transition-all ${mascot === key ? 'border-[var(--accent)] bg-[var(--bg-main)] text-[var(--text-main)]' : 'border-transparent hover:bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
+                                            {m.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            {/* Font */}
+                            <div>
+                                <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-3 block">Typography</label>
+                                <div className="flex gap-2 bg-[var(--bg-main)] p-1 rounded-xl">
+                                    {['serif', 'sans', 'mono'].map((f) => (
+                                        <button key={f} onClick={() => setFont(f)} className={`flex-1 py-2 rounded-lg text-sm transition-all ${currentFont === f ? 'bg-[var(--bg-card)] shadow-sm text-[var(--text-main)] font-bold' : 'text-[var(--text-muted)]'}`}>
+                                            {f === 'serif' ? 'Serif' : f === 'sans' ? 'Sans' : 'Mono'}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const LibraryView = ({ notes, searchQuery, setSearchQuery, handleCreateNew, handleOpenReader, handleEdit, handleDeleteNote, toggleFavorite, setShowSettings }) => {
+            const [filter, setFilter] = useState('all');
+            const filteredNotes = useMemo(() => {
+                let result = notes;
+                if (filter === 'favorites') result = result.filter(n => n.isFavorite);
+                return result.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.content.toLowerCase().includes(searchQuery.toLowerCase()) || n.category?.toLowerCase().includes(searchQuery.toLowerCase()));
+            }, [notes, searchQuery, filter]);
+
+            return (
+                <div className="min-h-screen pb-24 animate-in fade-in duration-500">
+                    <div className="sticky top-0 z-10 bg-[var(--bg-main)]/90 backdrop-blur-xl border-b border-[var(--border-color)] px-6 py-6 transition-all">
+                        <div className="max-w-4xl mx-auto flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-2xl bg-[var(--accent)] text-[var(--accent-text)] flex items-center justify-center text-2xl shadow-lg transform rotate-3 hover:rotate-12 transition-transform cursor-pointer">🫂</div>
+                                <div>
+                                    <h1 className="text-2xl font-bold text-[var(--text-main)] tracking-tight leading-none">MyLyrics</h1>
+                                    <p className="text-[var(--text-muted)] text-xs mt-1 font-medium">{notes.length} songs</p>
+                                </div>
+                            </div>
+                            <div className="flex gap-2">
+                                <button onClick={() => setShowSettings(true)} className="w-12 h-12 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-muted)] flex items-center justify-center hover:bg-[var(--bg-main)] hover:text-[var(--text-main)] transition-colors"><Settings size={20} /></button>
+                                <button onClick={handleCreateNew} className="w-12 h-12 rounded-full bg-[var(--accent)] text-[var(--accent-text)] flex items-center justify-center shadow-lg hover:shadow-[0_0_15px_var(--accent)] hover:scale-105 transition-all active:scale-95"><Plus size={24} /></button>
+                            </div>
+                        </div>
+                        <div className="max-w-4xl mx-auto mt-8 space-y-4">
+                            <div className="relative group">
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] transition-colors" size={18} />
+                                <input type="text" placeholder="Search your masterpiece..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-main)] rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all placeholder:text-[var(--text-muted)]/50 shadow-sm" />
+                            </div>
+                            <div className="flex gap-2">
+                                {['all', 'favorites'].map(f => (
+                                    <button key={f} onClick={() => setFilter(f)} className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${filter === f ? 'bg-[var(--accent)] text-[var(--accent-text)] shadow-md' : 'text-[var(--text-muted)] hover:bg-[var(--bg-card)]'}`}>{f === 'all' ? 'All Songs' : 'Favorites'}</button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="max-w-4xl mx-auto px-6 mt-8">
+                        {notes.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-20 text-[var(--text-muted)] opacity-60">
+                                <Library size={64} strokeWidth={1} className="mb-6" />
+                                <p className="text-xl font-medium text-center">Your library is empty.<br />Start capturing your ideas.</p>
+                                <button onClick={handleCreateNew} className="mt-8 px-8 py-3 rounded-full bg-[var(--bg-card)] text-[var(--text-main)] font-bold shadow-sm hover:shadow-md transition-all border border-[var(--border-color)]">Write Lyrics</button>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {filteredNotes.map((note, index) => (
+                                    <div key={note.id} onClick={() => handleOpenReader(note)} className="group relative bg-[var(--bg-card)] rounded-2xl p-6 shadow-sm hover:shadow-md border border-[var(--border-color)] cursor-pointer transition-all duration-300 flex flex-col h-64 overflow-hidden animate-in slide-in-from-bottom-4" style={{ animationDelay: `${index * 50}ms` }}>
+                                        <div className="flex justify-between items-start mb-3 relative z-10">
+                                            <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] bg-[var(--bg-main)] px-2 py-1 rounded-md border border-[var(--border-color)]">{note.category || 'Draft'}</span>
+                                            <div className="flex gap-2">
+                                                {note.audioId && <div className="p-1 rounded-full bg-[var(--accent)]/10 text-[var(--accent)]"><Music size={12} /></div>}
+                                                {note.isFavorite && <div className="p-1 rounded-full bg-pink-100 text-pink-600"><Heart size={12} fill="currentColor" /></div>}
+                                            </div>
+                                        </div>
+                                        <h3 className="text-xl font-bold text-[var(--text-main)] mb-2 line-clamp-2 leading-tight group-hover:text-[var(--accent)] transition-colors">{note.title}</h3>
+                                        <div className="flex-1 overflow-hidden relative">
+                                            <p className="text-[var(--text-muted)] text-sm leading-relaxed whitespace-pre-wrap opacity-80">{note.excerpt}</p>
+                                            <div className="absolute bottom-0 left-0 w-full h-20 bg-gradient-to-t from-[var(--bg-card)] to-transparent" />
+                                        </div>
+                                        <div className="mt-4 pt-4 border-t border-[var(--border-color)] flex justify-between items-center text-xs text-[var(--text-muted)] font-medium">
+                                            <span>{new Date(note.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0" onClick={e => e.stopPropagation()}>
+                                                <button onClick={(e) => { e.stopPropagation(); toggleFavorite(note.id); }} className={`p-2 rounded-lg hover:bg-[var(--bg-main)] transition-colors ${note.isFavorite ? 'text-pink-500' : 'text-[var(--text-muted)]'}`}><Heart size={16} fill={note.isFavorite ? "currentColor" : "none"} /></button>
+                                                <button onClick={(e) => { e.stopPropagation(); handleEdit(note); }} className="p-2 rounded-lg hover:bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><PenLine size={16} /></button>
+                                                <button onClick={(e) => { e.stopPropagation(); handleDeleteNote(note.id); }} className="p-2 rounded-lg hover:bg-red-50 text-[var(--text-muted)] hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const ReaderView = ({ editorTitle, editorCategory, editorAudioUrl, editorContent, setView, mascot }) => {
+            const [isPlaying, setIsPlaying] = useState(false);
+            return (
+                <div className="h-screen overflow-y-auto overflow-x-hidden bg-[var(--bg-main)] flex flex-col relative animate-in fade-in duration-500 scroll-smooth">
+                    <MascotCharacter type={mascot} isPlaying={isPlaying} />
+                    <div className="sticky top-0 z-20 flex justify-between items-center px-4 py-4 md:px-8 transition-all bg-gradient-to-b from-[var(--bg-main)] to-transparent">
+                        <button onClick={() => setView('library')} className="p-2 pr-4 rounded-full bg-[var(--bg-card)]/50 backdrop-blur-md border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-all flex items-center gap-2 hover:pl-2"><ChevronLeft size={20} /><span className="text-sm font-bold">Back</span></button>
+                        <button onClick={() => setView('editor')} className="p-2 rounded-full bg-[var(--accent)] text-[var(--accent-text)] shadow-lg hover:scale-105 transition-all"><PenLine size={20} /></button>
+                    </div>
+                    <main className="flex-1 max-w-2xl w-full mx-auto px-6 pb-32 pt-4">
+                        <div className="flex flex-col items-center text-center mb-10">
+                            {editorCategory && <span className="px-4 py-1.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-muted)] text-[10px] font-bold uppercase tracking-widest mb-6">{editorCategory}</span>}
+                            <h1 className="text-4xl md:text-6xl font-bold text-[var(--text-main)] leading-tight mb-6 animate-in slide-in-from-top-4">{editorTitle}</h1>
+                            <div className="w-16 h-1.5 bg-[var(--accent)]/20 rounded-full mb-8"></div>
+                        </div>
+                        {editorAudioUrl && <div className="mb-12 sticky top-24 z-10 transition-all duration-300 animate-in slide-in-from-top-4"><FuturisticPlayer audioSrc={editorAudioUrl} title={editorTitle} onPlayStateChange={setIsPlaying} /></div>}
+                        <div className="text-xl md:text-2xl text-[var(--text-main)] leading-loose whitespace-pre-wrap text-center selection:bg-[var(--accent)]/20 pb-32">{editorContent}</div>
+                    </main>
+                </div>
+            );
+        };
+
+        const EditorView = ({
+            activeNoteId, editorTitle, setEditorTitle, editorContent, setEditorContent,
+            editorCategory, setEditorCategory, editorAudioUrl, handleAudioUpload, handleDeleteAudio,
+            handleSave, isSaving, setView, alignment, setAlignment,
+            handleExport
+        }) => {
+            const wordCount = editorContent.trim().split(/\s+/).filter(w => w.length > 0).length;
+            const { isPlaying, setIsPlaying, bpm, setBpm } = useMetronome();
+            const [showMetronome, setShowMetronome] = useState(false);
+
+            return (
+                <div className="min-h-screen bg-[var(--bg-card)] flex flex-col animate-in slide-in-from-bottom-8 duration-500">
+                    <div className="sticky top-0 z-20 bg-[var(--bg-card)]/80 backdrop-blur-md border-b border-[var(--border-color)] px-4 py-3 flex justify-between items-center transition-all">
+                        <button onClick={() => { if (!editorTitle && !editorContent) setView('library'); else setView('reader'); }} className="p-2 rounded-full hover:bg-[var(--bg-main)] text-[var(--text-muted)] transition-colors"><X size={24} /></button>
+                        <div className="flex items-center gap-2 md:gap-4">
+                             <button onClick={() => setShowMetronome(!showMetronome)} className={`p-1.5 rounded ${showMetronome ? 'bg-[var(--accent)] text-[var(--accent-text)]' : 'text-[var(--text-muted)]'}`}><Activity size={16} /></button>
+                             <button onClick={handleExport} className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-main)]"><Download size={16} /></button>
+                            <div className="h-4 w-[1px] bg-[var(--border-color)] mx-1"></div>
+                            <button onClick={() => setAlignment('left')} className={`p-1.5 rounded ${alignment === 'left' ? 'bg-[var(--bg-main)] text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}><AlignLeft size={16} /></button>
+                            <button onClick={() => setAlignment('center')} className={`p-1.5 rounded ${alignment === 'center' ? 'bg-[var(--bg-main)] text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}><AlignCenter size={16} /></button>
+                        </div>
+                        <button onClick={handleSave} disabled={isSaving} className="flex items-center gap-2 px-6 py-2 bg-[var(--accent)] text-[var(--accent-text)] rounded-full text-sm font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-50 disabled:scale-100 active:scale-95">{isSaving ? '...' : <><Save size={16} /> Save</>}</button>
+                    </div>
+
+                    {showMetronome && (
+                        <div className="bg-[var(--bg-main)] border-b border-[var(--border-color)] p-4 flex items-center justify-center gap-6 animate-in slide-in-from-top-2">
+                            <button onClick={() => setIsPlaying(!isPlaying)} className={`w-10 h-10 rounded-full flex items-center justify-center ${isPlaying ? 'bg-red-500 text-white' : 'bg-[var(--bg-card)] border border-[var(--border-color)]'}`}>
+                                {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+                            </button>
+                            <div className="flex items-center gap-3">
+                                <span className="text-xs font-bold text-[var(--text-muted)] uppercase">BPM</span>
+                                <input type="range" min="60" max="200" value={bpm} onChange={(e) => setBpm(Number(e.target.value))} className="w-32 accent-[var(--accent)]" />
+                                <span className="text-xl font-mono font-bold text-[var(--text-main)] w-10 text-center">{bpm}</span>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex-1 max-w-2xl w-full mx-auto px-6 py-8 flex flex-col gap-6">
+                        <div className="flex items-center gap-4">
+                            <input type="text" placeholder="CATEGORY" value={editorCategory} onChange={(e) => setEditorCategory(e.target.value)} className="flex-1 text-xs font-bold tracking-widest uppercase text-[var(--text-main)] placeholder:text-[var(--text-muted)] bg-transparent outline-none border-b border-[var(--border-color)] focus:border-[var(--accent)] transition-colors py-2" />
+                            <span className="text-[10px] font-bold text-[var(--text-muted)] tabular-nums">{wordCount} words</span>
+                        </div>
+                        <input type="text" placeholder="Untitled Song" value={editorTitle} onChange={(e) => setEditorTitle(e.target.value)} className="text-4xl md:text-5xl font-bold text-[var(--text-main)] placeholder:text-[var(--text-muted)]/30 bg-transparent outline-none w-full" />
+                        <div className="bg-[var(--bg-main)] rounded-2xl p-1 border border-[var(--border-color)] transition-all hover:border-[var(--text-muted)]/30">
+                            {!editorAudioUrl ? (
+                                <label className="flex items-center gap-4 cursor-pointer group p-4 hover:bg-[var(--bg-card)] rounded-xl transition-colors">
+                                    <div className="w-10 h-10 rounded-full bg-[var(--bg-card)] border border-[var(--border-color)] group-hover:scale-110 flex items-center justify-center transition-all"><Mic size={18} className="text-[var(--text-muted)] group-hover:text-[var(--accent)]" /></div>
+                                    <div className="flex flex-col"><span className="text-sm font-bold text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors">Attach Audio Note</span></div>
+                                    <input type="file" accept="audio/*" onChange={handleAudioUpload} className="hidden" />
+                                </label>
+                            ) : (
+                                <div className="flex items-center justify-between p-3 pl-4">
+                                    <div className="flex items-center gap-3"><div className="w-8 h-8 rounded-full bg-[var(--accent)] text-[var(--accent-text)] flex items-center justify-center shadow-sm"><Music size={14} /></div><span className="text-xs font-bold text-[var(--text-main)]">Audio Attached</span></div>
+                                    <button onClick={handleDeleteAudio} className="p-2 text-[var(--text-muted)] hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                </div>
+                            )}
+                        </div>
+                        <textarea placeholder="Start writing..." value={editorContent} onChange={(e) => setEditorContent(e.target.value)} className={`flex-1 resize-none bg-transparent outline-none text-xl leading-loose text-[var(--text-main)] placeholder:text-[var(--text-muted)]/30 min-h-[60vh] p-2 ${alignment === 'center' ? 'text-center' : 'text-left'}`} spellCheck={false} />
+                    </div>
+                </div>
+            );
+        };
+
+        // --- MAIN APP ---
+        function MyLyrics() {
+            const [showSplash, setShowSplash] = useState(true);
+            const [view, setView] = useState('library');
+            const [notes, setNotes] = useState([]);
+            const [activeNoteId, setActiveNoteId] = useState(null);
+            const [searchQuery, setSearchQuery] = useState('');
+            
+            const [showSettings, setShowSettings] = useState(false);
+            const [theme, setTheme] = useState('classic');
+            const [font, setFont] = useState('serif');
+            const [mascot, setMascot] = useState('ball');
+
+            const [editorTitle, setEditorTitle] = useState('');
+            const [editorContent, setEditorContent] = useState('');
+            const [editorCategory, setEditorCategory] = useState('');
+            const [editorAudioId, setEditorAudioId] = useState(null);
+            const [editorAudioUrl, setEditorAudioUrl] = useState(null);
+            const [alignment, setAlignment] = useState('center');
+            const [isSaving, setIsSaving] = useState(false);
+
+            useEffect(() => {
+                const savedNotes = localStorage.getItem(NOTES_KEY);
+                const savedPrefs = localStorage.getItem(PREFS_KEY);
+                if (savedNotes) setNotes(JSON.parse(savedNotes));
+                if (savedPrefs) {
+                    const prefs = JSON.parse(savedPrefs);
+                    setTheme(prefs.theme || 'classic');
+                    setFont(prefs.font || 'serif');
+                    setMascot(prefs.mascot || 'ball');
+                }
+            }, []);
+
+            useEffect(() => localStorage.setItem(NOTES_KEY, JSON.stringify(notes)), [notes]);
+            useEffect(() => localStorage.setItem(PREFS_KEY, JSON.stringify({ theme, font, mascot })), [theme, font, mascot]);
+            useEffect(() => { return () => { if (editorAudioUrl) URL.revokeObjectURL(editorAudioUrl); }; }, [editorAudioUrl]);
+
+            const handleCreateNew = () => {
+                setActiveNoteId(null); setEditorTitle(''); setEditorContent(''); setEditorCategory('');
+                setEditorAudioId(null); setEditorAudioUrl(null); setAlignment('center'); setView('editor');
+            };
+
+            const handleEdit = (note) => {
+                setActiveNoteId(note.id); setEditorTitle(note.title); setEditorContent(note.content); setEditorCategory(note.category || '');
+                setEditorAudioId(note.audioId || null); setAlignment(note.alignment || 'center');
+                if (note.audioId) { audioDB.get(note.audioId).then(blob => { if (blob) setEditorAudioUrl(URL.createObjectURL(blob)); }); } 
+                else { setEditorAudioUrl(null); }
+                setView('editor');
+            };
+
+            const handleOpenReader = (note) => { handleEdit(note); setView('reader'); };
+
+            const handleAudioUpload = async (e) => {
+                const file = e.target.files[0]; if (!file) return;
+                setEditorAudioUrl(URL.createObjectURL(file));
+                const newId = crypto.randomUUID(); setEditorAudioId(newId);
+                await audioDB.save(newId, file);
+            };
+
+            const handleDeleteAudio = async () => { if (editorAudioId) await audioDB.delete(editorAudioId); setEditorAudioId(null); setEditorAudioUrl(null); };
+
+            const handleSave = () => {
+                if (!editorTitle.trim() && !editorContent.trim()) return;
+                setIsSaving(true);
+                const newNote = {
+                    id: activeNoteId || crypto.randomUUID(), title: editorTitle.trim() || 'Untitled', content: editorContent,
+                    category: editorCategory.trim(), audioId: editorAudioId, alignment: alignment,
+                    isFavorite: activeNoteId ? notes.find(n => n.id === activeNoteId)?.isFavorite : false,
+                    updatedAt: Date.now(), createdAt: activeNoteId ? notes.find(n => n.id === activeNoteId)?.createdAt : Date.now(),
+                    excerpt: editorContent.slice(0, 100).replace(/\n/g, ' ') + '...'
+                };
+                setNotes(prev => { if (activeNoteId) return prev.map(n => n.id === activeNoteId ? newNote : n); return [newNote, ...prev]; });
+                setTimeout(() => { setIsSaving(false); setView('reader'); setActiveNoteId(newNote.id); }, 600);
+            };
+
+            const toggleFavorite = (id) => setNotes(prev => prev.map(n => n.id === id ? { ...n, isFavorite: !n.isFavorite } : n));
+            
+            const handleDeleteNote = async (id) => {
+                const note = notes.find(n => n.id === id); if (note?.audioId) await audioDB.delete(note.audioId);
+                setNotes(prev => prev.filter(n => n.id !== id)); if (view !== 'library') setView('library');
+            };
+
+            const handleExport = () => {
+                const textToSave = `Title: ${editorTitle}\nCategory: ${editorCategory}\n\n${editorContent}`;
+                const blob = new Blob([textToSave], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = `${editorTitle || 'Untitled'}.txt`;
+                a.click(); URL.revokeObjectURL(url);
+            };
+
+            const activeTheme = THEMES[theme] || THEMES.classic;
+            const themeStyles = {
+                '--bg-main': activeTheme.colors.bg, '--bg-card': activeTheme.colors.card, '--text-main': activeTheme.colors.text,
+                '--text-muted': activeTheme.colors.muted, '--accent': activeTheme.colors.accent, '--accent-text': activeTheme.colors.accentText,
+                '--border-color': activeTheme.colors.border, '--glow': activeTheme.colors.glow, '--card': activeTheme.colors.card,
+                fontFamily: font === 'serif' ? '"Merriweather", serif' : font === 'mono' ? '"JetBrains Mono", monospace' : '"Inter", sans-serif',
+            };
+
+            return (
+                <div style={themeStyles} className="font-sans antialiased text-[var(--text-main)] bg-[var(--bg-main)] min-h-screen transition-colors duration-500">
+                    {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+                    {!showSplash && (
+                        <>
+                            {view === 'library' && <LibraryView notes={notes} searchQuery={searchQuery} setSearchQuery={setSearchQuery} handleCreateNew={handleCreateNew} handleOpenReader={handleOpenReader} handleEdit={handleEdit} handleDeleteNote={handleDeleteNote} toggleFavorite={toggleFavorite} setShowSettings={setShowSettings} />}
+                            {view === 'editor' && <EditorView activeNoteId={activeNoteId} editorTitle={editorTitle} setEditorTitle={setEditorTitle} editorContent={editorContent} setEditorContent={setEditorContent} editorCategory={editorCategory} setEditorCategory={setEditorCategory} editorAudioUrl={editorAudioUrl} handleAudioUpload={handleAudioUpload} handleDeleteAudio={handleDeleteAudio} handleSave={handleSave} isSaving={isSaving} setView={setView} alignment={alignment} setAlignment={setAlignment} handleExport={handleExport} />}
+                            {view === 'reader' && <ReaderView editorTitle={editorTitle} editorCategory={editorCategory} editorAudioUrl={editorAudioUrl} editorContent={editorContent} setView={setView} mascot={mascot} />}
+                            <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} currentTheme={theme} setTheme={setTheme} currentFont={font} setFont={setFont} mascot={mascot} setMascot={setMascot} />
+                        </>
+                    )}
+                    <style>{`
+                        body { margin: 0; background-color: var(--bg-main); transition: background-color 0.5s ease; overscroll-behavior-y: none; }
+                        ::-webkit-scrollbar { width: 6px; }
+                        ::-webkit-scrollbar-track { background: transparent; }
+                        ::-webkit-scrollbar-thumb { background-color: var(--border-color); border-radius: 20px; }
+                        ::-webkit-scrollbar-thumb:hover { background-color: var(--text-muted); }
+                    `}</style>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MyLyrics />);
+    </script>
+</body>
+</html>
